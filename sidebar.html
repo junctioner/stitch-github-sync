@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GitHub Stitch Sync</title>
+  <link rel="stylesheet" href="sidebar.css" />
+</head>
+<body>
+  <main class="container">
+    <header class="app-header">
+      <div class="brand brand-extension" aria-hidden="true">
+        <img src="icons/icon-48.png" alt="" class="brand-extension-icon">
+      </div>
+      <div>
+        <h1>GitHub Stitch Sync</h1>
+        <p>Two-way workspace for project files and UI designs</p>
+      </div>
+
+      <div class="header-config-menu">
+        <button type="button" id="headerConfigBtn" class="header-config-btn" aria-haspopup="true" aria-expanded="false" aria-controls="headerConfigDropdown">⚙ Settings</button>
+        <div id="headerConfigDropdown" class="header-config-dropdown" role="menu" hidden>
+          <div class="config-language-setting">
+            <label for="languageSelect" data-i18n="Interface language">Interface language</label>
+            <select id="languageSelect" aria-label="Interface language">
+              <option value="auto">Follow browser</option>
+              <option value="zh">Simplified Chinese</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="config-menu-divider"></div>
+          <button type="button" class="header-config-item" data-config-target="githubConnectionArea" role="menuitem">GitHub connection</button>
+          <button type="button" class="header-config-item" data-config-target="stitchConnectionArea" role="menuitem">Stitch connection</button>
+          <button type="button" id="toggleExecutionLogItem" class="header-config-item" data-config-action="toggle-execution-log" role="menuitem">Hide activity log</button>
+        </div>
+      </div>
+    </header>
+
+    <div id="statusBar" class="status" role="status" aria-live="polite">Waiting for an action…</div>
+
+    <div class="connection-panels">
+      <section id="githubConnectionArea" class="connection-area config-details" aria-label="GitHub connection">
+        <div class="connection-panel-heading"><strong class="connection-panel-title">GitHub connection</strong><button type="button" class="config-close-btn" data-close-config="githubConnectionArea" aria-label="Close GitHub connection settings" title="Close">×</button></div>
+        <div class="form-group">
+          <label for="ghOwner">Owner / Organization (loads repositories automatically)</label>
+          <input type="text" id="ghOwner" placeholder="GitHub username or organization" />
+          <small id="ownerStatus" class="field-status">Repository list loads when Owner changes</small>
+        </div>
+        <div class="form-group">
+          <label for="ghToken">Personal Access Token (optional; public repositories only if empty)</label>
+          <input type="password" id="ghToken" autocomplete="off" placeholder="GitHub PAT" />
+          <small class="field-status">Load repositories you have permission to access</small>
+        </div>
+        <div class="form-group">
+          <label for="ghRepo">Repository (available after loading Owner)</label>
+          <div class="repo-picker">
+            <input type="text" id="ghRepo" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="repoOptions" placeholder="Enter repository name or keyword" disabled />
+            <button type="button" id="loadReposBtn" class="btn-small" disabled>Load repositories</button>
+            <div id="repoOptions" class="repo-options" role="listbox" hidden></div>
+          </div>
+          <small id="repoStatus" class="field-status">Validate the Owner first</small>
+        </div>
+        <div class="form-group">
+          <label for="ghBranch">Branch (loads automatically after selecting a repository)</label>
+          <input type="text" id="ghBranch" list="branchOptions" value="main" placeholder="Select or enter a branch" disabled />
+          <datalist id="branchOptions"></datalist>
+          <small id="branchStatus" class="field-status">Validate the repository first</small>
+        </div>
+        <button id="saveConfigBtn" class="btn-primary full" type="button">Save GitHub settings</button>
+      </section>
+
+      <section id="stitchConnectionArea" class="connection-area config-details" aria-label="Stitch connection">
+        <div class="connection-panel-heading"><strong class="connection-panel-title">Stitch connection</strong><button type="button" class="config-close-btn" data-close-config="stitchConnectionArea" aria-label="Close Stitch connection settings" title="Close">×</button></div>
+        <div id="authStatus" class="hint">Reading API settings…</div>
+        <div class="form-group">
+          <label for="apiKeyInput">Stitch API Key</label>
+          <input type="password" id="apiKeyInput" autocomplete="off" placeholder="Enter Google Stitch API Key" />
+        </div>
+        <div class="form-group">
+          <label for="projectIdInput">Stitch Project ID</label>
+          <input type="text" id="projectIdInput" autocomplete="off" placeholder="Auto-detect from a Stitch project page or enter manually" />
+        </div>
+        <button id="saveApiBtn" class="btn-primary full" type="button">Save Stitch settings</button>
+      </section>
+    </div>
+
+    <nav class="tabbar" role="tablist" aria-label="Sync direction">
+      <button type="button" id="tabA" class="tab-btn" role="tab" aria-selected="true" aria-controls="viewA" tabindex="0">GitHub → Stitch</button>
+      <button type="button" id="tabB" class="tab-btn" role="tab" aria-selected="false" aria-controls="viewB" tabindex="-1">Stitch → GitHub</button>
+    </nav>
+
+    <section id="viewA" class="tab-panel" role="tabpanel" aria-labelledby="tabA">
+      <div class="panel-heading">
+        <h2>Import GitHub files to Stitch</h2>
+        <button id="loadFilesBtn" class="btn-small" type="button">Refresh files</button>
+      </div>
+      <div class="section-card">
+        <div class="section-title">1. GitHub repository files</div>
+        <p class="hint">Select repository files to add to the upload queue. Markdown, text, JSON, HTML, and images are supported.</p>
+        <div id="fileList" class="file-list"><p class="hint">Configure GitHub and refresh the file list first</p></div>
+      </div>
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title">2. Files queued for upload</div>
+          <span id="pendingUploadCount" class="hint">0 files</span>
+        </div>
+        <div id="pendingUploadList" class="pending-upload-list"><p class="hint">Selected GitHub files are added to this list</p></div>
+        <button id="uploadPendingBtn" class="btn-primary full" type="button">Upload selected files to Stitch</button>
+        <progress id="uploadProgress" class="operation-progress" max="1" value="0" hidden></progress>
+        <div id="uploadProgressText" class="operation-progress-text" hidden></div>
+      </div>
+      <div class="section-card">
+        <div class="screens-toolbar">
+          <strong>Design reference materials (canvas text nodes)</strong>
+          <span id="referenceDocsCount" class="hint">Not loaded</span>
+        </div>
+        <div id="referenceDocsList" class="reference-docs-list"><p class="hint">Imported materials will appear here</p></div>
+      </div>
+      <p class="footer-note">Markdown, TXT, and JSON files are imported as design context; HTML and images are uploaded as Screens. File types are detected by extension and can be changed individually in the upload queue.</p>
+    </section>
+
+    <section id="viewB" class="tab-panel" role="tabpanel" aria-labelledby="tabB" hidden>
+      <div class="panel-heading">
+        <h2>Export Stitch assets to GitHub</h2>
+      </div>
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title">1. Exportable Stitch project assets</div>
+          <button id="refreshProjectExportBtn" class="btn-small" type="button">Load list</button>
+        </div>
+        <div id="exportItemsStatus" class="hint">Project assets have not been loaded. Click “Load list” to retrieve them</div>
+        <div class="form-row export-selection-toolbar">
+          <label class="export-select-all-label" for="selectAllExportCheckbox"><input id="selectAllExportCheckbox" type="checkbox" /> Select all</label>
+          <span id="exportItemsCount" class="hint">0 items</span>
+        </div>
+        <div id="exportItemsList" class="file-list"><p class="hint">Refresh the Stitch project asset list</p></div>
+        <small class="hint">Screen HTML and screenshots can be exported separately; design references are exported as text files.</small>
+      </div>
+      <div class="section-card">
+        <div class="section-title">2. GitHub destination</div>
+        <label for="exportPath">Destination folder</label>
+        <input type="text" id="exportPath" placeholder="e.g. designs/stitch-export" />
+        <small class="hint">Selected assets are named by type and saved here. Defaults to stitch-exports if left empty.</small>
+      </div>
+      <button id="exportToGithubBtn" class="btn-primary full" type="button">Export selected assets to GitHub</button>
+      <progress id="exportProgress" class="operation-progress" max="1" value="0" hidden></progress>
+      <div id="exportProgressText" class="operation-progress-text" hidden></div>
+    </section>
+
+    <section id="executionLogSection" class="section-card" aria-label="Activity log">
+      <div class="section-header">
+        <strong>Activity log</strong>
+        <span class="hint">Sync activity</span>
+      </div>
+      <div id="apiLog" class="log">Waiting for an action…</div>
+    </section>
+
+    <!-- Screens 列表按当前界面要求不展示；保留隐藏节点以兼容现有脚本。 -->
+    <div hidden>
+      <button id="refreshScreensBtn" type="button">Refresh list</button>
+      <div id="screensStatus"></div>
+      <div id="screensList"></div>
+    </div>
+  </main>
+
+  <script src="sidebar-i18n.js"></script>
+  <script src="sidebar-github.js"></script>
+  <script src="sidebar-export.js"></script>
+  <script src="sidebar-stitch.js"></script>
+</body>
+</html>

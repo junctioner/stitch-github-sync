@@ -1,0 +1,53 @@
+{
+  "manifest_version": 3,
+  "name": "GitHub Stitch Sync",
+  "version": "2.6.0",
+  "description": "GitHub and local file sync for Google Stitch with a unified upload queue and editable upload types.",
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting",
+    "downloads",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://api.github.com/*",
+    "https://stitch.google.com/*",
+    "https://stitch.googleapis.com/*",
+    "https://storage.googleapis.com/*",
+    "https://*.googleusercontent.com/*",
+    "https://*.googleapis.com/*"
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "stitch-github-sync@junctioner",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png"
+  },
+  "sidebar_action": {
+    "default_title": "GitHub Stitch Sync",
+    "default_panel": "sidebar.html",
+    "default_icon": "icons/icon-48.png",
+    "open_at_install": false
+  },
+  "background": {
+    "scripts": [
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://stitch.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
